@@ -47,6 +47,39 @@
         #aiBtn { background: #3498db; }
         #aiBtn:hover { background: #2980b9; }
 
+        /* Joystick Style */
+#joystickContainer {
+    position: absolute;
+    bottom: 20px;
+    left: 110px; /* Jarak dari tombol serang */
+    width: 120px;
+    height: 120px;
+    z-index: 50;
+}
+#joystickBase {
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.3);
+    border-radius: 50%;
+    position: relative;
+}
+#joystickKnob {
+    width: 50px;
+    height: 50px;
+    background: rgba(52, 152, 219, 0.8);
+    border-radius: 50%;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    cursor: grab;
+    transition: transform 0.05s ease-out;
+}
+#joystickKnob:active {
+    cursor: grabbing;
+}
+
+
         /* UI Game */
         #healthBar {
             position: absolute;
@@ -106,6 +139,14 @@
     <div id="healthText">Nyawa: 100</div>
     <button class="controlBtn" id="jumpBtn">Lompat</button>
     <button class="controlBtn" id="attackBtn">Serang</button>
+
+    <!-- Joystick Gerakan -->
+<div id="joystickContainer">
+    <div id="joystickBase">
+        <div id="joystickKnob"></div>
+    </div>
+</div>
+
 
     <!-- Library Three.js -->
     <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
@@ -254,83 +295,44 @@
 
         // Fungsi Update Game
         function animate() {
-            requestAnimationFrame(animate);
-            controls.update(); // Update kontrol kamera
-            renderer.render(scene, camera);
+    requestAnimationFrame(animate);
+    controls.update(); // Update kontrol kamera
 
-            // Gerak AI Sederhana (jika aktif)
-            if (hasAI && aiEnemy) {
-                const speed = 0.02;
-                // Bergerak mendekati pemain
-                aiEnemy.position.x += (player.position.x - aiEnemy.position.x) * speed;
-                aiEnemy.position.z += (player.position.z - aiEnemy.position.z) * speed;
-                // Hadapkan ke pemain
-                aiEnemy.lookAt(player.position.x, aiEnemy.position.y, player.position.z);
-            }
+    // --- BAGIAN TAMBAHAN JOYSTICK (SUDAH TERMASUK DI SINI) ---
+    if (isGameStarted && player) {
+        // Gerakkan hero sesuai arah joystick
+        player.position.x += moveDirection.x * moveSpeed;
+        player.position.z += moveDirection.z * moveSpeed;
+
+        // Batasi gerakan di dalam arena
+        const halfArena = arenaSize / 2;
+        player.position.x = Math.max(-halfArena, Math.min(halfArena, player.position.x));
+        player.position.z = Math.max(-halfArena, Math.min(halfArena, player.position.z));
+
+        // Hadapkan hero ke arah gerakan
+        if (Math.abs(moveDirection.x) > 0.1 || Math.abs(moveDirection.z) > 0.1) {
+            player.lookAt(
+                player.position.x + moveDirection.x,
+                player.position.y,
+                player.position.z + moveDirection.z
+            );
         }
+    }
+    // --- AKHIR BAGIAN TAMBAHAN ---
 
-        // Fungsi Serang
-        function attack(target) {
-            const damage = Math.floor(10 * heroDamage[selectedHero]);
-            target.health -= damage;
-            
-            // Update UI Nyawa
-            if (target === player) {
-                playerHealth = target.health;
-                document.getElementById("healthFill").style.width = `${playerHealth}%`;
-                document.getElementById("healthText").textContent = `Nyawa: ${playerHealth}`;
-            } else {
-                aiHealth = target.health;
-                console.log(`Nyawa Musuh: ${aiHealth}`); // Bisa diganti jadi UI tersendiri nanti
-            }
+    // Gerak AI Sederhana (jika aktif)
+    if (hasAI && aiEnemy) {
+        const speed = 0.02;
+        // Bergerak mendekati pemain
+        aiEnemy.position.x += (player.position.x - aiEnemy.position.x) * speed;
+        aiEnemy.position.z += (player.position.z - aiEnemy.position.z) * speed;
+        // Hadapkan ke pemain
+        aiEnemy.lookAt(player.position.x, aiEnemy.position.y, player.position.z);
+    }
 
-            // Cek Kalah
-            if (playerHealth <= 0) alert("Kamu Kalah!");
-            if (aiHealth <= 0) alert("Kamu Menang!");
-        }
+    renderer.render(scene, camera);
+}
 
-        // Event Listener Tombol Loby
-        document.getElementById("heroBtn").addEventListener("click", () => {
-            const heroList = document.getElementById("heroList");
-            heroList.style.display = heroList.style.display === "flex" ? "none" : "flex";
-        });
-
-        // Pilih Hero dari List (klik nama hero)
-        document.querySelectorAll("#heroList span:not(:first-child)").forEach(span => {
-            span.addEventListener("click", () => {
-                selectedHero = span.textContent.split(" ")[0];
-                document.getElementById("heroBtn").textContent = `Hero Terpilih: ${selectedHero}`;
-            });
-        });
-
-        // Aktifkan AI
-        document.getElementById("aiBtn").addEventListener("click", () => {
-            hasAI = !hasAI;
-            document.getElementById("aiBtn").textContent = hasAI ? "Musuh AI Aktif" : "Aktifkan Musuh AI";
-        });
-
-        // Mulai Game
-        document.getElementById("startBtn").addEventListener("click", () => {
-            isGameStarted = true;
-            document.getElementById("lobby").style.display = "none";
-            
-            // Inisialisasi Scene
-            initScene();
-            
-            // Buat Pemain di Tengah Arena
-            player = createHero(selectedHero, new THREE.Vector3(0, 0, 0));
-            
-            // Buat Musuh AI di Posisi Acak di Arena
-            if (hasAI) {
-                const randomX = (Math.random() - 0.5) * arenaSize * 0.8;
-                const randomZ = (Math.random() - 0.5) * arenaSize * 0.8;
-                const aiHero = ["Ultra", "Anpro", "Leso"][Math.floor(Math.random() * 3)];
-                aiEnemy = createHero(aiHero, new THREE.Vector3(randomX, 0, randomZ));
-            }
-            
-            // Mulai Animasi
-            animate();
-        });
 
         // Event Listener Kontrol Game
         document.getElementById("attackBtn").addEventListener("click", () => {
@@ -348,6 +350,100 @@
                 setTimeout(() => player.position.y -= 0.5, 300);
             }
         });
+
+// Variabel Joystick
+let joystickActive = false;
+let moveDirection = { x: 0, z: 0 };
+const joystickBase = document.getElementById('joystickBase');
+const joystickKnob = document.getElementById('joystickKnob');
+const joystickRadius = joystickBase.offsetWidth / 2;
+const knobRadius = joystickKnob.offsetWidth / 2;
+const moveSpeed = 0.08; // Kecepatan gerakan hero
+
+// Fungsi Reset Joystick
+function resetJoystick() {
+    joystickActive = false;
+    moveDirection = { x: 0, z: 0 };
+    joystickKnob.style.transform = 'translate(-50%, -50%)';
+}
+
+// Event Joystick (Sentuh & Mouse)
+function handleJoystickMove(clientX, clientY) {
+    if (!joystickActive || !isGameStarted || !player) return;
+
+    // Dapatkan posisi dasar joystick
+    const rect = joystickBase.getBoundingClientRect();
+    const centerX = rect.left + joystickRadius;
+    const centerY = rect.top + joystickRadius;
+
+    // Hitung jarak dan arah
+    const deltaX = clientX - centerX;
+    const deltaY = clientY - centerY;
+    const distance = Math.sqrt(deltaX ** 2 + deltaY ** 2);
+
+    // Batasi pergerakan knob di dalam dasar joystick
+    if (distance > joystickRadius - knobRadius) {
+        const scale = (joystickRadius - knobRadius) / distance;
+        joystickKnob.style.transform = `translate(${deltaX * scale - joystickRadius}px, ${deltaY * scale - joystickRadius}px)`;
+    } else {
+        joystickKnob.style.transform = `translate(${deltaX - joystickRadius}px, ${deltaY - joystickRadius}px)`;
+    }
+
+    // Tentukan arah gerakan (ubah sumbu Y jadi Z untuk 3D)
+    moveDirection.x = deltaX / joystickRadius;
+    moveDirection.z = deltaY / joystickRadius; // Sumbu Y layar = sumbu Z arena
+}
+
+// Event Listener Mouse
+joystickKnob.addEventListener('mousedown', (e) => {
+    e.preventDefault();
+    joystickActive = true;
+});
+document.addEventListener('mousemove', (e) => {
+    if (joystickActive) handleJoystickMove(e.clientX, e.clientY);
+});
+document.addEventListener('mouseup', resetJoystick);
+
+// Event Listener Sentuh (untuk HP)
+joystickKnob.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    joystickActive = true;
+});
+document.addEventListener('touchmove', (e) => {
+    if (joystickActive && e.touches.length > 0) {
+        handleJoystickMove(e.touches[0].clientX, e.touches[0].clientY);
+    }
+});
+document.addEventListener('touchend', resetJoystick);
+document.addEventListener('touchcancel', resetJoystick);
+
+// Update Gerakan Hero di Fungsi Animate
+// Cari baris kode `function animate() { ... }` yang sudah ada, lalu tambahkan baris ini di dalamnya:
+// (Tempelkan setelah baris `controls.update();`)
+
+// --- Tambahkan di dalam fungsi animate() ---
+if (isGameStarted && player) {
+    // Gerakkan hero sesuai arah joystick
+    player.position.x += moveDirection.x * moveSpeed;
+    player.position.z += moveDirection.z * moveSpeed;
+
+    // Batasi gerakan di dalam arena
+    const halfArena = arenaSize / 2;
+    player.position.x = Math.max(-halfArena, Math.min(halfArena, player.position.x));
+    player.position.z = Math.max(-halfArena, Math.min(halfArena, player.position.z));
+
+    // Hadapkan hero ke arah gerakan
+    if (Math.abs(moveDirection.x) > 0.1 || Math.abs(moveDirection.z) > 0.1) {
+        player.lookAt(
+            player.position.x + moveDirection.x,
+            player.position.y,
+            player.position.z + moveDirection.z
+        );
+    }
+}
+// --- Akhir bagian tambahan ---
+
+        
     </script>
 </body>
 </html>
