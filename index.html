@@ -1,449 +1,516 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <title>Royale Battle</title>
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; font-family: Arial, sans-serif; }
-        body { overflow: hidden; }
-        canvas { display: block; }
-        
-        /* Loby Style */
-        #lobby {
-            position: absolute;
-            top: 0; left: 0; width: 100%; height: 100%;
-            background: #2c3e50;
-            display: flex; flex-direction: column;
-            align-items: center; justify-content: center;
-            color: white; z-index: 100;
-        }
-        #lobby h1 { font-size: 3em; margin-bottom: 2em; text-shadow: 0 0 10px #f1c40f; }
-        #heroBtn {
-            padding: 1em 2em;
-            font-size: 1.2em;
-            background: #e67e22;
-            border: none; border-radius: 5px;
-            color: white; cursor: pointer;
-            margin-bottom: 1.5em;
-            transition: 0.3s;
-        }
-        #heroBtn:hover { background: #d35400; }
-        #heroList {
-            display: none;
-            flex-direction: column; /* Tulisan ke bawah */
-            gap: 0.5em;
-            margin-top: 1em;
-        }
-        #startBtn, #aiBtn {
-            padding: 1em 2em;
-            font-size: 1.2em;
-            background: #27ae60;
-            border: none; border-radius: 5px;
-            color: white; cursor: pointer;
-            margin: 0.5em;
-            transition: 0.3s;
-        }
-        #startBtn:hover, #aiBtn:hover { background: #2ecc71; }
-        #aiBtn { background: #3498db; }
-        #aiBtn:hover { background: #2980b9; }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Royale Battle</title>
 
-        /* Joystick Style */
-#joystickContainer {
-    position: absolute;
-    bottom: 20px;
-    left: 110px; /* Jarak dari tombol serang */
-    width: 120px;
-    height: 120px;
-    z-index: 50;
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
+body{overflow:hidden;background:#000}
+canvas{display:block}
+
+/* Lobby */
+#lobby{
+position:absolute;inset:0;
+background:linear-gradient(#2c3e50,#34495e);
+display:flex;flex-direction:column;
+align-items:center;justify-content:center;
+color:#fff;z-index:100
 }
-#joystickBase {
-    width: 100%;
-    height: 100%;
-    background: rgba(0, 0, 0, 0.3);
-    border-radius: 50%;
-    position: relative;
+#lobby h1{
+font-size:3em;margin-bottom:30px;
+text-shadow:0 0 15px #f1c40f
 }
-#joystickKnob {
-    width: 50px;
-    height: 50px;
-    background: rgba(52, 152, 219, 0.8);
-    border-radius: 50%;
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    cursor: grab;
-    transition: transform 0.05s ease-out;
+.menuBtn{
+padding:14px 28px;
+font-size:1.1em;
+border:none;border-radius:10px;
+cursor:pointer;color:#fff;
+margin:8px;min-width:240px
 }
-#joystickKnob:active {
-    cursor: grabbing;
+#heroBtn{background:#e67e22}
+#aiBtn{background:#3498db}
+#startBtn{background:#27ae60}
+
+#heroList{
+display:none;
+flex-direction:column;
+gap:10px;
+margin-top:15px;
+background:rgba(255,255,255,.1);
+padding:15px;border-radius:10px;
+width:260px
+}
+.heroItem{
+padding:10px;
+border-radius:8px;
+background:rgba(255,255,255,.1);
+cursor:pointer
+}
+.heroItem.active{
+background:#f1c40f;
+color:#000;
+font-weight:bold
 }
 
+/* UI */
+#healthBar{
+position:absolute;
+top:20px;left:20px;
+width:240px;height:30px;
+background:#555;border-radius:20px;
+overflow:hidden;z-index:50
+}
+#healthFill{
+width:100%;height:100%;
+background:#e74c3c;
+transition:.2s
+}
+#healthText{
+position:absolute;
+top:26px;left:30px;
+color:#fff;font-weight:bold;
+z-index:51
+}
 
-        /* UI Game */
-        #healthBar {
-            position: absolute;
-            top: 20px; left: 20px;
-            width: 200px; height: 30px;
-            background: #555;
-            border-radius: 15px;
-            overflow: hidden;
-            z-index: 50;
-        }
-        #healthFill {
-            width: 100%; height: 100%;
-            background: #e74c3c;
-            transition: 0.2s;
-        }
-        #healthText {
-            position: absolute;
-            top: 25px; left: 25px;
-            color: white;
-            font-weight: bold;
-            z-index: 51;
-        }
-        .controlBtn {
-            position: absolute;
-            bottom: 20px;
-            width: 80px; height: 80px;
-            border-radius: 50%;
-            border: none;
-            color: white;
-            font-size: 1em;
-            cursor: pointer;
-            z-index: 50;
-        }
-        #jumpBtn { bottom: 20px; right: 20px; background: #9b59b6; }
-        #attackBtn { bottom: 20px; left: 20px; background: #e67e22; }
-    </style>
+/* Buttons */
+.controlBtn{
+position:absolute;
+bottom:20px;
+width:80px;height:80px;
+border:none;border-radius:50%;
+color:#fff;font-size:1em;
+font-weight:bold;
+cursor:pointer;
+z-index:50;
+opacity:.9
+}
+#attackBtn{left:20px;background:#e67e22}
+#jumpBtn{right:20px;background:#9b59b6}
+
+/* Joystick */
+#joystickContainer{
+position:absolute;
+bottom:15px;
+left:120px;
+width:120px;height:120px;
+z-index:50
+}
+#joystickBase{
+width:100%;height:100%;
+background:rgba(255,255,255,.15);
+border-radius:50%;
+position:relative;
+border:2px solid rgba(255,255,255,.25)
+}
+#joystickKnob{
+width:54px;height:54px;
+background:#3498db;
+border-radius:50%;
+position:absolute;
+left:50%;top:50%;
+transform:translate(-50%,-50%);
+touch-action:none
+}
+
+/* Result */
+#result{
+position:absolute;
+top:50%;left:50%;
+transform:translate(-50%,-50%);
+background:rgba(0,0,0,.75);
+padding:24px 36px;
+border-radius:16px;
+color:#fff;
+font-size:1.6em;
+font-weight:bold;
+display:none;
+z-index:200;
+text-align:center
+}
+</style>
 </head>
 <body>
-    <!-- Loby -->
-    <div id="lobby">
-        <h1>ROYALE BATTLE</h1>
-        <button id="heroBtn">Pilih Hero</button>
-        <div id="heroList">
-            <span>Hero saat ini:</span>
-            <span>Ultra (Damage 15%)</span>
-            <span>Anpro (Damage 30% + Tombak)</span>
-            <span>Leso (Damage 32%)</span>
-        </div>
-        <button id="aiBtn">Aktifkan Musuh AI</button>
-        <button id="startBtn">Mulai Pertarungan!</button>
-    </div>
 
-    <!-- UI Game -->
-    <div id="healthBar">
-        <div id="healthFill"></div>
-    </div>
-    <div id="healthText">Nyawa: 100</div>
-    <button class="controlBtn" id="jumpBtn">Lompat</button>
-    <button class="controlBtn" id="attackBtn">Serang</button>
+<!-- Lobby -->
+<div id="lobby">
+<h1>ROYALE BATTLE</h1>
 
-    <!-- Joystick Gerakan -->
-<div id="joystickContainer">
-    <div id="joystickBase">
-        <div id="joystickKnob"></div>
-    </div>
+<button id="heroBtn" class="menuBtn">Pilih Hero</button>
+
+<div id="heroList">
+<div class="heroItem active" data-hero="Ultra">Ultra (Damage 15%)</div>
+<div class="heroItem" data-hero="Anpro">Anpro (Damage 30% + Tombak)</div>
+<div class="heroItem" data-hero="Leso">Leso (Damage 32%)</div>
 </div>
 
+<button id="aiBtn" class="menuBtn">AI: OFF</button>
+<button id="startBtn" class="menuBtn">Mulai Pertarungan!</button>
+</div>
 
-    <!-- Library Three.js -->
-    <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/examples/js/controls/OrbitControls.js"></script>
+<!-- UI -->
+<div id="healthBar"><div id="healthFill"></div></div>
+<div id="healthText">Nyawa: 100</div>
 
-    <script>
-        // Variabel Global
-        let scene, camera, renderer, controls;
-        let player, aiEnemy, selectedHero = "Ultra";
-        let playerHealth = 100, aiHealth = 100;
-        let arenaSize = 10; // 10 meter persegi
-        let heroDamage = { Ultra: 0.15, Anpro: 0.30, Leso: 0.32 };
-        let isGameStarted = false;
-        let hasAI = false;
+<button id="attackBtn" class="controlBtn">Serang</button>
+<button id="jumpBtn" class="controlBtn">Lompat</button>
 
-        // Inisialisasi Scene 3D
-        function initScene() {
-            // Scene
-            scene = new THREE.Scene();
-            scene.background = new THREE.Color(0x87ceeb); // Langit biru
+<!-- Joystick -->
+<div id="joystickContainer">
+<div id="joystickBase">
+<div id="joystickKnob"></div>
+</div>
+</div>
 
-            // Camera (Perspektif)
-            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
-            camera.position.set(0, 3, -5); // Awalnya di belakang hero
+<div id="result"></div>
 
-            // Renderer
-            renderer = new THREE.WebGLRenderer({ antialias: true });
-            renderer.setSize(window.innerWidth, window.innerHeight);
-            renderer.shadowMap.enabled = true;
-            document.body.appendChild(renderer.domElement);
+<!-- Three.js -->
+<script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
 
-            // Cahaya
-            const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
-            scene.add(ambientLight);
-            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
-            directionalLight.position.set(5, 10, 7.5);
-            directionalLight.castShadow = true;
-            scene.add(directionalLight);
+<script>
+let scene,camera,renderer;
+let player,enemy;
+let playerHealth=100,enemyHealth=100;
+let selectedHero="Ultra";
+let hasAI=false;
+let isGameStarted=false;
+let jumping=false;
 
-            // Kontrol Kamera (Bisa gerak kiri/kanan/atas/bawah)
-            controls = new THREE.OrbitControls(camera, renderer.domElement);
-            controls.enableDamping = true;
-            controls.dampingFactor = 0.05;
-            controls.target.set(0, 1.5, 0); // Fokus ke posisi hero
+const heroDamage={Ultra:15,Anpro:30,Leso:32};
+const arenaSize=10;
 
-            // Arena 10x10m
-            const arenaGeometry = new THREE.PlaneGeometry(arenaSize, arenaSize);
-            const arenaMaterial = new THREE.MeshStandardMaterial({ color: 0x2ecc71 });
-            const arena = new THREE.Mesh(arenaGeometry, arenaMaterial);
-            arena.rotation.x = -Math.PI / 2;
-            arena.receiveShadow = true;
-            scene.add(arena);
+/* ================= LOBBY ================= */
+const heroBtn=document.getElementById('heroBtn');
+const heroList=document.getElementById('heroList');
 
-            // Garis Batas Arena
-            const arenaEdges = new THREE.EdgesGeometry(arenaGeometry);
-            const edgeMaterial = new THREE.LineBasicMaterial({ color: 0x000000 });
-            const arenaBorder = new THREE.LineSegments(arenaEdges, edgeMaterial);
-            arenaBorder.rotation.x = -Math.PI / 2;
-            scene.add(arenaBorder);
+heroBtn.onclick=()=>{
+heroList.style.display=
+heroList.style.display==='flex'?'none':'flex';
+};
 
-            // Resize Window
-            window.addEventListener('resize', () => {
-                camera.aspect = window.innerWidth / window.innerHeight;
-                camera.updateProjectionMatrix();
-                renderer.setSize(window.innerWidth, window.innerHeight);
-            });
-        }
+document.querySelectorAll('.heroItem').forEach(item=>{
+item.onclick=()=>{
+document.querySelectorAll('.heroItem')
+.forEach(i=>i.classList.remove('active'));
+item.classList.add('active');
+selectedHero=item.dataset.hero;
+};
+});
 
-        // Buat Hero 3D (Bukan Kotak-Kotak)
-        function createHero(name, position) {
-            const hero = new THREE.Group();
-            hero.position.copy(position);
-            hero.name = name;
-            hero.health = 100;
+document.getElementById('aiBtn').onclick=()=>{
+hasAI=!hasAI;
+document.getElementById('aiBtn').textContent=
+hasAI?'AI: ON':'AI: OFF';
+};
 
-            // Badan
-            const bodyGeo = new THREE.CapsuleGeometry(0.3, 0.8, 4, 8);
-            const bodyMat = new THREE.MeshStandardMaterial({ color: 0x8e44ad });
-            const body = new THREE.Mesh(bodyGeo, bodyMat);
-            body.position.y = 1.2;
-            body.castShadow = true;
-            hero.add(body);
+/* ================= SCENE ================= */
+function initScene(){
+scene=new THREE.Scene();
+scene.background=new THREE.Color(0x87ceeb);
 
-            // Kepala
-            const headGeo = new THREE.SphereGeometry(0.4, 16, 16);
-            const headMat = new THREE.MeshStandardMaterial({ color: 0xf1c40f });
-            const head = new THREE.Mesh(headGeo, headMat);
-            head.position.y = 2.2;
-            head.castShadow = true;
-            hero.add(head);
+camera=new THREE.PerspectiveCamera(
+75,
+window.innerWidth/window.innerHeight,
+0.1,1000
+);
+camera.position.set(0,4,-6);
 
-            // Tangan Kiri
-            const armGeo = new THREE.CapsuleGeometry(0.15, 0.7, 4, 8);
-            const armMat = new THREE.MeshStandardMaterial({ color: 0x8e44ad });
-            const leftArm = new THREE.Mesh(armGeo, armMat);
-            leftArm.position.set(-0.4, 1.5, 0);
-            leftArm.rotation.z = Math.PI / 6;
-            leftArm.castShadow = true;
-            hero.add(leftArm);
+renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(window.innerWidth,window.innerHeight);
+renderer.shadowMap.enabled=true;
+document.body.appendChild(renderer.domElement);
 
-            // Tangan Kanan
-            const rightArm = new THREE.Mesh(armGeo, armMat);
-            rightArm.position.set(0.4, 1.5, 0);
-            rightArm.rotation.z = -Math.PI / 6;
-            rightArm.castShadow = true;
-            hero.add(rightArm);
+// Light
+scene.add(new THREE.AmbientLight(0xffffff,0.7));
 
-            // Kaki Kiri
-            const legGeo = new THREE.CapsuleGeometry(0.2, 0.9, 4, 8);
-            const legMat = new THREE.MeshStandardMaterial({ color: 0x2c3e50 });
-            const leftLeg = new THREE.Mesh(legGeo, legMat);
-            leftLeg.position.set(-0.2, 0.5, 0);
-            leftLeg.rotation.z = Math.PI / 12;
-            leftLeg.castShadow = true;
-            hero.add(leftLeg);
+const sun=new THREE.DirectionalLight(0xffffff,1);
+sun.position.set(5,10,5);
+sun.castShadow=true;
+scene.add(sun);
 
-            // Kaki Kanan
-            const rightLeg = new THREE.Mesh(legGeo, legMat);
-            rightLeg.position.set(0.2, 0.5, 0);
-            rightLeg.rotation.z = -Math.PI / 12;
-            rightLeg.castShadow = true;
-            hero.add(rightLeg);
+// Arena
+const floor=new THREE.Mesh(
+new THREE.PlaneGeometry(arenaSize,arenaSize),
+new THREE.MeshStandardMaterial({color:0x2ecc71})
+);
+floor.rotation.x=-Math.PI/2;
+floor.receiveShadow=true;
+scene.add(floor);
 
-            // Tambah Tombak untuk Hero Anpro
-            if (name === "Anpro") {
-                const spearGeo = new THREE.CylinderGeometry(0.05, 0.05, 1.5, 8);
-                const spearMat = new THREE.MeshStandardMaterial({ color: 0x7f8c8d });
-                const spear = new THREE.Mesh(spearGeo, spearMat);
-                spear.position.set(0.6, 1.8, 0);
-                spear.rotation.x = -Math.PI / 4;
-                spear.castShadow = true;
-                hero.add(spear);
+// Border
+const border=new THREE.LineSegments(
+new THREE.EdgesGeometry(new THREE.PlaneGeometry(arenaSize,arenaSize)),
+new THREE.LineBasicMaterial({color:0x000000})
+);
+border.rotation.x=-Math.PI/2;
+scene.add(border);
 
-                const spearHeadGeo = new THREE.ConeGeometry(0.15, 0.3, 8);
-                const spearHeadMat = new THREE.MeshStandardMaterial({ color: 0xe74c3c });
-                const spearHead = new THREE.Mesh(spearHeadGeo, spearHeadMat);
-                spearHead.position.set(0.6, 2.55, 0);
-                spearHead.rotation.x = -Math.PI / 4;
-                spearHead.castShadow = true;
-                hero.add(spearHead);
-            }
-
-            scene.add(hero);
-            return hero;
-        }
-
-        // Fungsi Update Game
-        function animate() {
-    requestAnimationFrame(animate);
-    controls.update(); // Update kontrol kamera
-
-    // --- BAGIAN TAMBAHAN JOYSTICK (SUDAH TERMASUK DI SINI) ---
-    if (isGameStarted && player) {
-        // Gerakkan hero sesuai arah joystick
-        player.position.x += moveDirection.x * moveSpeed;
-        player.position.z += moveDirection.z * moveSpeed;
-
-        // Batasi gerakan di dalam arena
-        const halfArena = arenaSize / 2;
-        player.position.x = Math.max(-halfArena, Math.min(halfArena, player.position.x));
-        player.position.z = Math.max(-halfArena, Math.min(halfArena, player.position.z));
-
-        // Hadapkan hero ke arah gerakan
-        if (Math.abs(moveDirection.x) > 0.1 || Math.abs(moveDirection.z) > 0.1) {
-            player.lookAt(
-                player.position.x + moveDirection.x,
-                player.position.y,
-                player.position.z + moveDirection.z
-            );
-        }
-    }
-    // --- AKHIR BAGIAN TAMBAHAN ---
-
-    // Gerak AI Sederhana (jika aktif)
-    if (hasAI && aiEnemy) {
-        const speed = 0.02;
-        // Bergerak mendekati pemain
-        aiEnemy.position.x += (player.position.x - aiEnemy.position.x) * speed;
-        aiEnemy.position.z += (player.position.z - aiEnemy.position.z) * speed;
-        // Hadapkan ke pemain
-        aiEnemy.lookAt(player.position.x, aiEnemy.position.y, player.position.z);
-    }
-
-    renderer.render(scene, camera);
+window.addEventListener('resize',()=>{
+camera.aspect=window.innerWidth/window.innerHeight;
+camera.updateProjectionMatrix();
+renderer.setSize(window.innerWidth,window.innerHeight);
+});
 }
 
+/* ================= HERO ================= */
+function createHero(name,pos,color){
+const g=new THREE.Group();
+g.position.copy(pos);
 
-        // Event Listener Kontrol Game
-        document.getElementById("attackBtn").addEventListener("click", () => {
-            if (isGameStarted && hasAI && aiEnemy) {
-                attack(aiEnemy);
-                // AI Balas Serang secara acak
-                if (Math.random() > 0.5) attack(player);
-            }
-        });
+// body
+const body=new THREE.Mesh(
+new THREE.CapsuleGeometry(0.35,0.9,4,8),
+new THREE.MeshStandardMaterial({color})
+);
+body.position.y=1.2;
+body.castShadow=true;
+g.add(body);
 
-        document.getElementById("jumpBtn").addEventListener("click", () => {
-            if (isGameStarted && player) {
-                // Animasi Lompat Sederhana
-                player.position.y += 0.5;
-                setTimeout(() => player.position.y -= 0.5, 300);
-            }
-        });
+// head
+const head=new THREE.Mesh(
+new THREE.SphereGeometry(0.35,16,16),
+new THREE.MeshStandardMaterial({color:0xf1c40f})
+);
+head.position.y=2.2;
+head.castShadow=true;
+g.add(head);
 
-// Variabel Joystick
-let joystickActive = false;
-let moveDirection = { x: 0, z: 0 };
-const joystickBase = document.getElementById('joystickBase');
-const joystickKnob = document.getElementById('joystickKnob');
-const joystickRadius = joystickBase.offsetWidth / 2;
-const knobRadius = joystickKnob.offsetWidth / 2;
-const moveSpeed = 0.08; // Kecepatan gerakan hero
-
-// Fungsi Reset Joystick
-function resetJoystick() {
-    joystickActive = false;
-    moveDirection = { x: 0, z: 0 };
-    joystickKnob.style.transform = 'translate(-50%, -50%)';
+// legs
+for(let i=-1;i<=1;i+=2){
+const leg=new THREE.Mesh(
+new THREE.CapsuleGeometry(0.16,0.8,4,8),
+new THREE.MeshStandardMaterial({color:0x2c3e50})
+);
+leg.position.set(i*0.18,0.5,0);
+leg.castShadow=true;
+g.add(leg);
 }
 
-// Event Joystick (Sentuh & Mouse)
-function handleJoystickMove(clientX, clientY) {
-    if (!joystickActive || !isGameStarted || !player) return;
-
-    // Dapatkan posisi dasar joystick
-    const rect = joystickBase.getBoundingClientRect();
-    const centerX = rect.left + joystickRadius;
-    const centerY = rect.top + joystickRadius;
-
-    // Hitung jarak dan arah
-    const deltaX = clientX - centerX;
-    const deltaY = clientY - centerY;
-    const distance = Math.sqrt(deltaX ** 2 + deltaY ** 2);
-
-    // Batasi pergerakan knob di dalam dasar joystick
-    if (distance > joystickRadius - knobRadius) {
-        const scale = (joystickRadius - knobRadius) / distance;
-        joystickKnob.style.transform = `translate(${deltaX * scale - joystickRadius}px, ${deltaY * scale - joystickRadius}px)`;
-    } else {
-        joystickKnob.style.transform = `translate(${deltaX - joystickRadius}px, ${deltaY - joystickRadius}px)`;
-    }
-
-    // Tentukan arah gerakan (ubah sumbu Y jadi Z untuk 3D)
-    moveDirection.x = deltaX / joystickRadius;
-    moveDirection.z = deltaY / joystickRadius; // Sumbu Y layar = sumbu Z arena
+// spear for Anpro
+if(name==='Anpro'){
+const spear=new THREE.Mesh(
+new THREE.CylinderGeometry(0.04,0.04,1.6,8),
+new THREE.MeshStandardMaterial({color:0xaaaaaa})
+);
+spear.position.set(0.5,1.8,0);
+spear.rotation.z=Math.PI/4;
+g.add(spear);
 }
 
-// Event Listener Mouse
-joystickKnob.addEventListener('mousedown', (e) => {
-    e.preventDefault();
-    joystickActive = true;
-});
-document.addEventListener('mousemove', (e) => {
-    if (joystickActive) handleJoystickMove(e.clientX, e.clientY);
-});
-document.addEventListener('mouseup', resetJoystick);
-
-// Event Listener Sentuh (untuk HP)
-joystickKnob.addEventListener('touchstart', (e) => {
-    e.preventDefault();
-    joystickActive = true;
-});
-document.addEventListener('touchmove', (e) => {
-    if (joystickActive && e.touches.length > 0) {
-        handleJoystickMove(e.touches[0].clientX, e.touches[0].clientY);
-    }
-});
-document.addEventListener('touchend', resetJoystick);
-document.addEventListener('touchcancel', resetJoystick);
-
-// Update Gerakan Hero di Fungsi Animate
-// Cari baris kode `function animate() { ... }` yang sudah ada, lalu tambahkan baris ini di dalamnya:
-// (Tempelkan setelah baris `controls.update();`)
-
-// --- Tambahkan di dalam fungsi animate() ---
-if (isGameStarted && player) {
-    // Gerakkan hero sesuai arah joystick
-    player.position.x += moveDirection.x * moveSpeed;
-    player.position.z += moveDirection.z * moveSpeed;
-
-    // Batasi gerakan di dalam arena
-    const halfArena = arenaSize / 2;
-    player.position.x = Math.max(-halfArena, Math.min(halfArena, player.position.x));
-    player.position.z = Math.max(-halfArena, Math.min(halfArena, player.position.z));
-
-    // Hadapkan hero ke arah gerakan
-    if (Math.abs(moveDirection.x) > 0.1 || Math.abs(moveDirection.z) > 0.1) {
-        player.lookAt(
-            player.position.x + moveDirection.x,
-            player.position.y,
-            player.position.z + moveDirection.z
-        );
-    }
+scene.add(g);
+return g;
 }
-// --- Akhir bagian tambahan ---
 
-        
-    </script>
+/* ================= GAME ================= */
+function updateUI(){
+document.getElementById('healthFill').style.width=
+Math.max(playerHealth,0)+'%';
+document.getElementById('healthText').textContent=
+'Nyawa: '+Math.max(playerHealth,0);
+}
+
+function showResult(text){
+const r=document.getElementById('result');
+r.textContent=text;
+r.style.display='block';
+}
+
+function attack(target){
+if(!isGameStarted) return;
+
+if(target===enemy){
+enemyHealth-=heroDamage[selectedHero];
+enemy.position.y=0.15;
+setTimeout(()=>enemy.position.y=0,120);
+
+if(enemyHealth<=0){
+enemyHealth=0;
+showResult('KAMU MENANG!');
+isGameStarted=false;
+}
+}else{
+playerHealth-=12;
+updateUI();
+
+player.position.y=0.15;
+setTimeout(()=>player.position.y=0,120);
+
+if(playerHealth<=0){
+playerHealth=0;
+updateUI();
+showResult('KAMU KALAH!');
+isGameStarted=false;
+}
+}
+}
+
+/* ================= START ================= */
+document.getElementById('startBtn').onclick=()=>{
+document.getElementById('lobby').style.display='none';
+
+initScene();
+
+player=createHero(
+selectedHero,
+new THREE.Vector3(0,0,0),
+0x8e44ad
+);
+
+if(hasAI){
+enemy=createHero(
+'Enemy',
+new THREE.Vector3(3,0,3),
+0xe74c3c
+);
+}
+
+isGameStarted=true;
+animate();
+};
+
+/* ================= CONTROLS ================= */
+document.getElementById('attackBtn').onclick=()=>{
+if(isGameStarted && hasAI && enemy){
+const d=player.position.distanceTo(enemy.position);
+
+if(d<2){
+attack(enemy);
+
+setTimeout(()=>{
+if(isGameStarted && enemyHealth>0){
+attack(player);
+}
+},500);
+}
+}
+};
+
+document.getElementById('jumpBtn').onclick=()=>{
+if(!isGameStarted || jumping) return;
+
+jumping=true;
+let up=true;
+const interval=setInterval(()=>{
+if(up){
+player.position.y+=0.08;
+if(player.position.y>1) up=false;
+}else{
+player.position.y-=0.08;
+if(player.position.y<=0){
+player.position.y=0;
+clearInterval(interval);
+jumping=false;
+}
+}
+},16);
+};
+
+/* ================= JOYSTICK ================= */
+const base=document.getElementById('joystickBase');
+const knob=document.getElementById('joystickKnob');
+
+let joyActive=false;
+let move={x:0,z:0};
+
+function resetJoy(){
+joyActive=false;
+move={x:0,z:0};
+knob.style.transform='translate(-50%,-50%)';
+}
+
+function handleJoy(x,y){
+if(!joyActive) return;
+
+const rect=base.getBoundingClientRect();
+const cx=rect.left+rect.width/2;
+const cy=rect.top+rect.height/2;
+
+let dx=x-cx;
+let dy=y-cy;
+
+const max=rect.width/2-27;
+const dist=Math.hypot(dx,dy);
+
+if(dist>max){
+dx=dx/dist*max;
+dy=dy/dist*max;
+}
+
+knob.style.transform=
+`translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+
+move.x=dx/max;
+move.z=dy/max;
+}
+
+knob.addEventListener('pointerdown',e=>{
+e.preventDefault();
+joyActive=true;
+knob.setPointerCapture(e.pointerId);
+});
+
+window.addEventListener('pointermove',e=>{
+if(joyActive) handleJoy(e.clientX,e.clientY);
+});
+
+window.addEventListener('pointerup',resetJoy);
+window.addEventListener('pointercancel',resetJoy);
+
+/* ================= ANIMATE ================= */
+function animate(){
+requestAnimationFrame(animate);
+
+if(isGameStarted && player){
+
+// move player
+player.position.x+=move.x*0.08;
+player.position.z+=move.z*0.08;
+
+// clamp arena
+const h=arenaSize/2-0.4;
+player.position.x=Math.max(-h,Math.min(h,player.position.x));
+player.position.z=Math.max(-h,Math.min(h,player.position.z));
+
+// rotate player
+if(Math.abs(move.x)>0.05 || Math.abs(move.z)>0.05){
+player.lookAt(
+player.position.x+move.x,
+player.position.y,
+player.position.z+move.z
+);
+}
+
+// camera follow
+const camOffset=new THREE.Vector3(0,4,-6);
+camera.position.lerp(
+player.position.clone().add(camOffset),
+0.08
+);
+camera.lookAt(player.position.x,1.5,player.position.z);
+
+// AI
+if(hasAI && enemy && enemyHealth>0){
+const dir=player.position.clone().sub(enemy.position);
+const dist=dir.length();
+
+if(dist>1.5){
+dir.normalize();
+enemy.position.add(dir.multiplyScalar(0.03));
+}
+
+enemy.lookAt(player.position.x,0,player.position.z);
+
+// AI auto attack
+if(dist<1.8 && Math.random()<0.01){
+attack(player);
+}
+}
+}
+
+renderer.render(scene,camera);
+}
+</script>
+
 </body>
 </html>
